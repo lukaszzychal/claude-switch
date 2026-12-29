@@ -33,6 +33,7 @@ It works with two or more accounts. This is an unofficial helper, not made by An
    ```
    ~/claude-switch/setup.zsh ~/.claude-work ~/.claude-client
    ```
+
 4. Add the lines printed by the script to `~/.zshrc`. For the example above they look like this (with full paths):
 
    ```
@@ -47,11 +48,33 @@ It works with two or more accounts. This is an unofficial helper, not made by An
 5. Open a new terminal, run `claude2` (then `claude3`, and so on) and log in with that account.
 6. Check the installation: `whence -w claude-switch` should print `claude-switch: function`.
 
-To add an account later, run `setup.zsh` with all extra folders, the old ones and the new one, and replace the lines in `~/.zshrc`.
-
 To update, run `git -C ~/claude-switch pull` and open a new terminal.
 
 To uninstall, remove the lines from `~/.zshrc` and delete `~/claude-switch`. The folders of the extra accounts stay, with their logins. If you delete them too, first remove the links inside them, not the files they point to.
+
+### Adding another account later
+
+This example adds a third account to a setup that already has `~/.claude-2`.
+
+1. Run the setup with all extra folders, the old one and the new one. Folders that are ready are only checked:
+
+   ```
+   ~/claude-switch/setup.zsh ~/.claude-2 ~/.claude-3
+   ```
+
+2. In `~/.zshrc`, replace the old lines with the ones the script prints. The list gets a third folder and there is a new `claude3` alias:
+
+   ```
+   CLAUDE_SWITCH_DIRS=(~/.claude ~/.claude-2 ~/.claude-3)
+   alias claude2='CLAUDE_CONFIG_DIR="$CLAUDE_SWITCH_DIRS[2]" claude'
+   alias claude3='CLAUDE_CONFIG_DIR="$CLAUDE_SWITCH_DIRS[3]" claude'
+   source ~/claude-switch/claude-switch.zsh
+   ```
+
+3. Open a new terminal, run `claude3` and log in with the third account.
+4. Move a session there: `claude-switch <id> 3`.
+
+Add new folders at the end of the list, because the position is the account number.
 
 ### What the setup does
 
