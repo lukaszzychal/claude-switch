@@ -76,6 +76,35 @@ check "opens a closed session" ".claude-2 --bg --resume $ID|.claude-2 attach aaa
 session .claude bg busy; claude-switch aaaaaaaa 2 2>/dev/null; check "refuses a busy session" "1:" "$?:$(calls)"
 session .claude interactive idle; claude-switch aaaaaaaa 2 2>/dev/null; check "refuses a session open elsewhere" "1:" "$?:$(calls)"
 
+# Claude Code copies a session on the first message after a move: new session ID, same job ID
+copy_id=cccccccc-1111-2222-3333-444444444444
+print -r -- "{\"cwd\":\"$project\"}" > $HOME/.claude/projects/$slug/$copy_id.jsonl
+copied() { session; print -r -- "{\"pid\":$LIVE_PID,\"sessionId\":\"$copy_id\",\"jobId\":\"aaaaaaaa\",\"kind\":\"bg\",\"status\":\"idle\"}" > $HOME/.claude/sessions/1.json; }
+for given in cccccccc aaaaaaaa; do
+  copied; claude-switch $given 2 >/dev/null
+  check "moves a copied session given as $given" ".claude stop aaaaaaaa|.claude-2 --bg --resume $copy_id|.claude-2 attach cccccccc" "$(calls)"
+done
+copied; claude-switch cccccccc
+check "attaches to a copied session by its job id" ".claude attach aaaaaaaa" "$(calls)"
+
+name="It's \"Recircle\" \$HOME ż"
+transcript=$HOME/.claude/projects/$slug/$ID.jsonl
+jq -nc --arg n "$name" '{type:"custom-title",customTitle:$n},{type:"ai-title",aiTitle:"automatic"}' >> $transcript
+session; claude-switch aaaaaaaa 2 >/dev/null
+check "passes the name set by the user" ".claude-2 --bg --resume $ID --name $name --settings" "$(calls | sed 's/ --settings.*/ --settings/')"
+hook=$(sed -n 's/.* --settings //p' $LOG | jq -r '.hooks.UserPromptSubmit[0].hooks[0].command')
+run_hook() {  # run_hook <id the copy comes from> <current title>
+  print -r -- "{\"forkedFrom\":{\"sessionId\":\"$1\"}}" > $tmp/copy.jsonl; 
+  jq -nc --arg f $tmp/copy.jsonl --arg t "$2" '{transcript_path:$f,session_title:$t}' | sh -c "$hook"
+}
+check "the copy gets the name back" "$name" "$(run_hook $ID "first message (Branch 2)" | jq -r .hookSpecificOutput.sessionTitle)"
+check "other copies keep their own name" "" "$(run_hook $copy_id "$name (Branch)")"
+check "a later rename is kept" "" "$(run_hook $ID "New name")"
+
+mkdir -p $HOME/.claude-2/jobs/aaaaaaaa; print '{}' > $HOME/.claude-2/jobs/aaaaaaaa/state.json
+session; claude-switch aaaaaaaa 2 >/dev/null
+check "adds no options to a job known on the target" ".claude-2 --bg --resume $ID|.claude-2 attach aaaaaaaa" "$(calls)"
+
 sleep() { :; }  # skip the wait for a session that never starts
 session; STUB_COPY=1 claude-switch aaaaaaaa 2 >/dev/null 2>&1; check "reports when the session does not start" 1 $?
 
