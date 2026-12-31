@@ -1,6 +1,6 @@
 # claude-switch
 
-Move a [Claude Code](https://claude.com/claude-code) session between your accounts on the same computer, for example private, work and client. The conversation, session ID and name stay the same.
+Move a [Claude Code](https://claude.com/claude-code) session between your accounts on the same computer, for example private, work and client. The conversation and the session name stay the same.
 
 ```
 claude-switch cdedb273 2    # continue this session on account 2
@@ -97,6 +97,7 @@ The login is not shared. The script never overwrites files. If a folder already 
 
 Good to know:
 
+- On the first message after a move Claude Code shows "This session belongs to another account". Choose "Copy to ... and continue", then "Continue". The conversation goes on as a copy with a new session ID, and `claude-switch` gives it the old name. The list in `claude agents` still shows the old ID; both IDs work with `claude-switch`.
 - Moving stops the session first, so its background commands and subagents are interrupted.
 - A session that is working is refused. Wait until it finishes.
 - A session open directly in another terminal is refused. Type `/exit` there first.
@@ -108,6 +109,7 @@ Good to know:
 | Message | What to do |
 |---|---|
 | `command not found: claude-switch` | The terminal was opened before the setup. Run `source ~/.zshrc` or open a new one. |
+| The session is now called "... (Branch)" | It was moved with an older version. Type `/rename <old name>` in it once and update `claude-switch`. |
 | `Found 0 sessions` | Check the ID in `/status`. |
 | `Found 2 sessions` | Paste the full ID. |
 | `projects is not linked` | Run `setup.zsh` with the folder named in the message. |
@@ -116,6 +118,8 @@ Good to know:
 ## How it works
 
 `claude-switch` finds the session file and its project folder, runs `claude stop` on the old account, then `claude --bg --resume` and `claude attach` on the new one. A plain `claude --resume` of a stopped background session created a copy with a new ID and name, which is why the script uses `--bg`.
+
+Claude Code also makes a copy when you continue the session on another account, and names it after the first message. To keep the name, the script starts the session with a `UserPromptSubmit` hook that sets the title of that one copy. The hook belongs to the moved session only; your `settings.json` is not changed.
 
 It reads files in `~/.claude/sessions` and `~/.claude/projects`. Their format is internal to Claude Code and may change with an update.
 
